@@ -1,50 +1,55 @@
 <div align="center">
 
-<img src="docs/brand/wordmark.webp" alt="CreditClarity" width="100%">
+<img src="docs/screenshots/home.webp" alt="CreditClarity: Costco's score drawn as a 3D banknote engraving" width="100%">
 
-**Explainable credit intelligence: live creditworthiness scores for issuers, with the events and features that moved each score, explained in plain language.**
+# CreditClarity
 
-[Live demo](https://creditclarity-ai.vercel.app)
+**Credit scores that show their working: 39 large US companies, scored from their own SEC filings with a published formula.**
 
-<img src="docs/screenshots/dashboard.webp" alt="CreditClarity dashboard: score gauges for Apple, Microsoft, Tesla and JPMorgan with alerts" width="100%">
+[Live site](https://creditclarity-ai.vercel.app)
 
 </div>
 
 ## What it does
 
-Credit ratings change slowly and rarely say why. CreditClarity combines structured financial data with unstructured news to keep a near-real-time score for each issuer, and shows its reasoning:
+- Scores each company with the **Altman Z″-score** for up to 32 quarters.
+- Shows **why a score changed**. The change is split into four parts that add up exactly to the total, each tied to figures in the filing.
+- Draws the four parts as a **3D engraving**. Each ring is a quarter and each petal is one part. Scrub the timeline to move through it.
+- **What if:** change earnings, debt or payouts and see the score respond.
+- Lists the company's own 8-K notices from the same period, with links to sec.gov.
 
-- **Score cards** for each issuer: the current score on a gauge, its trend, and whether it is moving up, down or holding stable.
-- **Alerts** for sudden score changes, ranked high, medium or low (for example "Score dropped 30 points due to price cuts").
-- **Filters** by asset class, score range and score-change magnitude.
-- **Explanations**: *View details* opens an issuer's feature contributions and recent events. A Gemini flow then writes a plain-language explanation of why the score moved from its old value to the new one.
-- **Event extraction**: a second flow reads a financial news headline and pulls out credit-relevant events with their entities, sentiment and relevance score.
+<img src="docs/screenshots/dashboard.webp" alt="American Airlines in early 2021, with the timeline moved back" width="100%">
 
-The issuer data in this build is demo data (`src/lib/mock-data.ts`).
-
-## How it works
+## The formula
 
 ```
-news headlines ──► extract-credit-events (Gemini) ──► events + sentiment + relevance
-                                                         │
-financial features ──────────────────────────────────────┤
-                                                         ▼
-                                              issuer score + history
-                                                         │
-                                 generate-score-explanation (Gemini) ──► "why it moved"
+Z″ = 6.56 × (current assets − current liabilities) / total assets
+   + 3.26 × retained earnings / total assets
+   + 6.72 × earnings before interest and tax / total assets
+   + 1.05 × book equity / total liabilities
 ```
 
-Both flows are in `src/ai/flows`. The server action that calls the explanation flow is in `src/app/actions.ts`.
+Above 2.6 is the safe zone and below 1.1 is the distress zone.
 
-## Tech stack
+## Limits
 
-Next.js 15, React, TypeScript, Tailwind CSS, shadcn/ui (Radix UI), Genkit with Google AI (Gemini). Set up for Firebase App Hosting (`apphosting.yaml`).
+- It is not a credit rating or investment advice.
+- Dividends and buybacks lower book equity, so some healthy companies score low.
+- Banks and insurers are left out because the formula does not fit their balance sheets.
+- Where a company does not tag operating income, income before tax plus interest is used. Nike and GE do not tag interest consistently, so theirs is income before tax.
+- The data is a snapshot. It changes when the build script below is run and the result is deployed.
 
-## Run locally
+## Run it
 
 ```bash
 npm install
-echo GEMINI_API_KEY=your_key > .env
-npm run dev              # http://localhost:9002
-npm run genkit:dev       # optional: Genkit developer UI
+npm run dev      # http://localhost:9002
+npm test
+npm run data     # refresh src/data/companies.json from SEC EDGAR (no key needed)
+```
+
+```
+src/model    the formula and the reading of SEC figures
+scripts      the data build
+src/ui       the 3D engraving (three.js), timeline and tables
 ```

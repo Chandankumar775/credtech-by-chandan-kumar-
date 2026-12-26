@@ -1,145 +1,33 @@
-"use client";
+import Link from 'next/link'
+import { built, companies, shapeOf, summaries } from '../lib/data'
+import { explain, month, num, signed } from '../lib/text'
+import { Foot, Top, ZoneTag } from '../ui/bits'
+import { Rosette } from '../ui/Rosette'
+import { Sheet } from '../ui/Sheet'
 
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarFooter,
-  SidebarInset,
-  SidebarTrigger,
-  SidebarSeparator,
-} from '@/components/ui/sidebar';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Bell, Settings } from 'lucide-react';
-
-import { getIssuers } from '@/lib/data-service';
-import type { Issuer } from '@/lib/types';
-import { IssuerCard } from '@/components/dashboard/issuer-card';
-import { IssuerDetails } from '@/components/dashboard/issuer-details';
-import { Filters } from '@/components/dashboard/filters';
-import { Alerts } from '@/components/dashboard/alerts';
-import { Logo } from '@/components/logo';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Skeleton } from '@/components/ui/skeleton';
-
-export default function DashboardPage() {
-  const [issuers, setIssuers] = useState<Issuer[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedIssuer, setSelectedIssuer] = useState<Issuer | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [assetClassFilter, setAssetClassFilter] = useState('all');
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      const data = await getIssuers();
-      setIssuers(data);
-      setIsLoading(false);
-    };
-    fetchData();
-  }, []);
-
-  const handleViewDetails = (issuer: Issuer) => {
-    setSelectedIssuer(issuer);
-    setIsDetailsOpen(true);
-  };
-
-  const handleCloseDetails = () => {
-    setIsDetailsOpen(false);
-    setTimeout(() => setSelectedIssuer(null), 300);
-  };
-
-  const assetClasses = useMemo(() => [...new Set(issuers.map(i => i.assetClass))], [issuers]);
-
-  const filteredIssuers = useMemo(() => {
-    if (assetClassFilter === 'all') {
-      return issuers;
-    }
-    return issuers.filter(i => i.assetClass === assetClassFilter);
-  }, [assetClassFilter, issuers]);
-
+export default function Home() {
+  const s = [...summaries].sort((a, b) => Math.abs(b.move) - Math.abs(a.move))[0], c = companies.find(x => x.ticker === s.ticker)!, q = c.quarters, n = q.length - 1
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <Logo />
-        </SidebarHeader>
-        <SidebarContent className="p-0">
-          <div className="space-y-8 py-4">
-            <Filters 
-              assetClasses={assetClasses}
-              selectedAssetClass={assetClassFilter}
-              onAssetClassChange={setAssetClassFilter}
-            />
-            <SidebarSeparator />
-            <Alerts />
+    <>
+      <Top />
+      <main id="main">
+        <section className="hero">
+          <div className="hero-copy">
+            <h1>Credit scores that show their working</h1>
+            <p className="lede">{companies.length} large US companies, scored from their own filings with a published formula. Every change traces back to a line in the accounts.</p>
+            <div className="acts"><a className="go" href="#companies">Browse companies</a><Link className="quiet" href="/method">Read the method</Link></div>
           </div>
-        </SidebarContent>
-        <SidebarFooter>
-          <div className="flex items-center justify-between p-2">
-            <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src="https://placehold.co/40x40" data-ai-hint="profile picture" />
-                <AvatarFallback>FA</AvatarFallback>
-              </Avatar>
-              <span className="text-sm font-medium text-sidebar-foreground">Financial Analyst</span>
-            </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Settings />
-            </Button>
+          <Rosette shape={q.map(shapeOf)} sel={n} label={`${c.name}: score ${num(s.z)}, ${signed(s.move)} in one quarter`} />
+          <div className="mover">
+            <h2>Biggest move in the latest filings: <Link href={`/company/${c.ticker.toLowerCase()}`}>{c.name}</Link></h2>
+            <p className="big small"><b>{num(s.z)}</b><span className="delta">{signed(s.move)}</span><ZoneTag z={s.z} /></p>
+            <p>{explain(q[n - 1], q[n])}</p>
+            <p className="dim">{month(q[n - 1].end)} to {month(q[n].end)}. Each ring is a quarter, each petal one part of the score.</p>
           </div>
-        </SidebarFooter>
-      </Sidebar>
-      
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-4">
-            <SidebarTrigger className="md:hidden" />
-            <h1 className="text-xl font-semibold">Dashboard</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon">
-              <Bell />
-            </Button>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6">
-          {isLoading ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {[...Array(6)].map((_, i) => (
-                <CardSkeleton key={i} />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {filteredIssuers.map((issuer) => (
-                <IssuerCard key={issuer.id} issuer={issuer} onDetailsClick={handleViewDetails} />
-              ))}
-            </div>
-          )}
-        </main>
-      </SidebarInset>
-
-      <IssuerDetails
-        issuer={selectedIssuer}
-        isOpen={isDetailsOpen}
-        onClose={handleCloseDetails}
-      />
-    </SidebarProvider>
-  );
+        </section>
+        <section className="paper index" id="companies"><h2>The whole sheet</h2><Sheet list={summaries} /></section>
+      </main>
+      <Foot built={built} />
+    </>
+  )
 }
-
-const CardSkeleton = () => (
-  <div className="flex flex-col space-y-3">
-    <Skeleton className="h-[125px] w-full rounded-xl" />
-    <div className="space-y-2">
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-4 w-1/2" />
-    </div>
-  </div>
-);

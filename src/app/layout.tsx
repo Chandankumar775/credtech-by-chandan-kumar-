@@ -1,29 +1,12 @@
-import type {Metadata} from 'next';
-import './globals.css';
-import { Inter } from 'next/font/google'
-import { cn } from '@/lib/utils';
-import { Providers } from './providers';
+import type { Metadata, Viewport } from 'next'
+import '@fontsource-variable/mona-sans/wdth.css'
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'CreditClarity',
-  description: 'Explainable Credit Intelligence Platform',
-};
-
-const fontSans = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-})
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={cn("min-h-screen bg-background font-sans antialiased", fontSans.variable)}>
-        <Providers>{children}</Providers>
-      </body>
-    </html>
-  );
+  metadataBase: new URL('https://creditclarity-ai.vercel.app'),
+  title: { default: 'CreditClarity: credit scores that show their working', template: '%s | CreditClarity' },
+  description: 'Credit health of 39 large US companies, calculated from their own SEC filings with a published formula. See which part of the balance sheet moved the score.',
+  openGraph: { images: ['/og.jpg'], type: 'website' }, twitter: { card: 'summary_large_image' },
 }
+export const viewport: Viewport = { themeColor: '#04332c' }
+export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body><a className="skip" href="#main">Skip to content</a>{children}</body></html> }
